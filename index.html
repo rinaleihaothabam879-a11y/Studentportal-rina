@@ -1,0 +1,1228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>EduVerse — Student Registration</title>
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,300;0,500;0,700;0,900;1,300&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --void:#02040f;
+  --deep:#060b1a;
+  --panel:rgba(6,15,38,0.82);
+  --border:rgba(0,200,255,0.18);
+  --border-hot:rgba(0,200,255,0.7);
+  --cyan:#00c8ff;
+  --magenta:#ff2d78;
+  --gold:#ffd94a;
+  --green:#00ffb3;
+  --text:#e8f4ff;
+  --muted:rgba(180,210,255,0.5);
+  --err:#ff3d6a;
+  --r:12px;
+  --glow-c:0 0 30px rgba(0,200,255,0.35);
+  --glow-m:0 0 30px rgba(255,45,120,0.35);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:var(--void);
+  color:var(--text);
+  font-family:'Exo 2',sans-serif;
+  min-height:100vh;
+  overflow-x:hidden;
+  cursor:none;
+}
+
+/* ── CUSTOM CURSOR ── */
+#cursor{position:fixed;width:12px;height:12px;background:var(--cyan);border-radius:50%;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);transition:transform .1s,background .2s;mix-blend-mode:screen}
+#cursor-ring{position:fixed;width:32px;height:32px;border:1.5px solid rgba(0,200,255,0.5);border-radius:50%;pointer-events:none;z-index:9998;transform:translate(-50%,-50%);transition:all .12s ease;mix-blend-mode:screen}
+
+/* ── CANVAS ── */
+#bgCanvas{position:fixed;inset:0;z-index:0;pointer-events:none}
+
+/* ── NEBULA OVERLAY ── */
+.nebula{
+  position:fixed;inset:0;z-index:1;pointer-events:none;
+  background:
+    radial-gradient(ellipse 60% 40% at 20% 30%, rgba(0,100,255,0.12) 0%, transparent 70%),
+    radial-gradient(ellipse 50% 60% at 80% 70%, rgba(255,45,120,0.10) 0%, transparent 70%),
+    radial-gradient(ellipse 80% 30% at 50% 100%, rgba(0,200,255,0.07) 0%, transparent 60%);
+}
+
+/* ── SCANLINES ── */
+.scanlines{
+  position:fixed;inset:0;z-index:2;pointer-events:none;opacity:0.04;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(255,255,255,1) 2px,rgba(255,255,255,1) 4px);
+}
+
+/* ── WRAPPER ── */
+#app{position:relative;z-index:10;min-height:100vh}
+
+/* ── HEADER ── */
+header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:22px 48px;border-bottom:1px solid var(--border);
+  backdrop-filter:blur(20px);background:rgba(2,4,15,0.6);
+  position:sticky;top:0;z-index:100;
+  animation:hdrIn .8s cubic-bezier(.22,1,.36,1) both;
+}
+@keyframes hdrIn{from{opacity:0;transform:translateY(-20px)}to{opacity:1;transform:translateY(0)}}
+.logo{display:flex;align-items:center;gap:12px}
+.logo-hex{
+  width:46px;height:46px;position:relative;display:grid;place-items:center;
+  font-size:1.3rem;
+}
+.logo-hex::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,var(--cyan),var(--magenta));
+  clip-path:polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%);
+  animation:hexSpin 8s linear infinite;
+}
+@keyframes hexSpin{from{filter:hue-rotate(0deg)}to{filter:hue-rotate(360deg)}}
+.logo-hex span{position:relative;z-index:1}
+.logo-text{font-family:'Orbitron',sans-serif;font-size:1.3rem;font-weight:900;letter-spacing:2px}
+.logo-text em{font-style:normal;color:var(--cyan)}
+.header-status{display:flex;align-items:center;gap:8px;font-size:.78rem;color:var(--muted)}
+.status-dot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:blink 2s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+
+/* ── HERO ── */
+.hero{
+  text-align:center;padding:64px 20px 48px;position:relative;
+  animation:fadeUp .9s .3s cubic-bezier(.22,1,.36,1) both;
+}
+@keyframes fadeUp{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:translateY(0)}}
+.hero-eyebrow{
+  display:inline-flex;align-items:center;gap:8px;
+  font-family:'Orbitron',sans-serif;font-size:.68rem;letter-spacing:4px;
+  color:var(--cyan);text-transform:uppercase;margin-bottom:20px;
+  border:1px solid rgba(0,200,255,0.3);padding:7px 18px;border-radius:99px;
+  background:rgba(0,200,255,0.05);
+}
+.hero h1{
+  font-family:'Orbitron',sans-serif;font-size:clamp(2.2rem,6vw,4rem);
+  font-weight:900;line-height:1.08;margin-bottom:16px;
+  background:linear-gradient(135deg,#fff 0%,var(--cyan) 40%,var(--magenta) 80%,var(--gold) 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  filter:drop-shadow(0 0 40px rgba(0,200,255,0.4));
+}
+.hero p{color:var(--muted);font-size:1rem;max-width:480px;margin:0 auto;line-height:1.8;font-weight:300}
+
+/* ── STEPPER ── */
+.stepper-wrap{
+  max-width:700px;margin:0 auto 40px;padding:0 20px;
+  animation:fadeUp .9s .5s cubic-bezier(.22,1,.36,1) both;
+}
+.stepper{display:flex;align-items:center;justify-content:center}
+.s-item{display:flex;flex-direction:column;align-items:center;position:relative}
+.s-line{flex:1;height:2px;background:var(--border);min-width:40px;max-width:80px;margin-bottom:22px;transition:background .5s}
+.s-line.lit{background:linear-gradient(90deg,var(--cyan),var(--magenta));box-shadow:0 0 10px rgba(0,200,255,0.5)}
+.s-dot{
+  width:40px;height:40px;border-radius:50%;
+  border:2px solid var(--border);background:var(--deep);
+  display:grid;place-items:center;font-family:'Orbitron',sans-serif;
+  font-size:.78rem;font-weight:700;color:var(--muted);
+  transition:all .4s;position:relative;z-index:2;
+}
+.s-dot.active{
+  border-color:var(--cyan);color:#fff;
+  background:radial-gradient(circle,rgba(0,200,255,0.25),transparent);
+  box-shadow:0 0 0 4px rgba(0,200,255,0.15),0 0 30px rgba(0,200,255,0.4);
+  animation:activeGlow 2s ease-in-out infinite;
+}
+@keyframes activeGlow{0%,100%{box-shadow:0 0 0 4px rgba(0,200,255,0.15),0 0 20px rgba(0,200,255,0.3)}50%{box-shadow:0 0 0 8px rgba(0,200,255,0.08),0 0 40px rgba(0,200,255,0.6)}}
+.s-dot.done{border-color:var(--green);color:var(--void);background:var(--green);font-size:1rem}
+.s-label{font-size:.65rem;color:var(--muted);margin-top:8px;letter-spacing:1px;text-transform:uppercase;text-align:center;width:70px;transition:color .3s}
+.s-item.active .s-label{color:var(--cyan)}
+.s-item.done .s-label{color:var(--green)}
+
+/* ── PROGRESS ── */
+.prog-wrap{max-width:700px;margin:0 auto 32px;padding:0 20px}
+.prog-track{height:4px;background:rgba(255,255,255,0.06);border-radius:99px;overflow:visible;position:relative}
+.prog-fill{
+  height:100%;border-radius:99px;
+  background:linear-gradient(90deg,var(--cyan),var(--magenta),var(--gold));
+  transition:width .6s cubic-bezier(.22,1,.36,1);position:relative;
+}
+.prog-fill::after{
+  content:'';position:absolute;right:-2px;top:50%;transform:translateY(-50%);
+  width:10px;height:10px;border-radius:50%;background:#fff;
+  box-shadow:0 0 12px var(--cyan);
+}
+.prog-meta{display:flex;justify-content:space-between;margin-top:8px;font-size:.72rem;color:var(--muted);letter-spacing:.5px}
+
+/* ── MAIN CARD ── */
+main{max-width:820px;margin:0 auto;padding:0 20px 100px}
+.card{
+  background:var(--panel);
+  border:1px solid var(--border);border-radius:18px;
+  padding:40px 44px 36px;
+  backdrop-filter:blur(24px);
+  box-shadow:0 4px 60px rgba(0,0,0,0.5),inset 0 1px 0 rgba(255,255,255,0.04);
+  position:relative;overflow:hidden;
+}
+.card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:3px;
+  background:linear-gradient(90deg,var(--cyan),var(--magenta),var(--gold),var(--cyan));
+  background-size:200% 100%;animation:shimmer 3s linear infinite;
+}
+@keyframes shimmer{0%{background-position:0% 0%}100%{background-position:200% 0%}}
+.card::after{
+  content:'';position:absolute;top:-120px;right:-80px;
+  width:300px;height:300px;border-radius:50%;
+  background:radial-gradient(circle,rgba(0,200,255,0.05),transparent 70%);
+  pointer-events:none;
+}
+.section-hidden{display:none!important}
+.section-enter{animation:secEnter .5s cubic-bezier(.22,1,.36,1) both}
+@keyframes secEnter{from{opacity:0;transform:translateX(40px) scale(.98)}to{opacity:1;transform:translateX(0) scale(1)}}
+
+/* ── SECTION HEADER ── */
+.sec-hdr{margin-bottom:32px;display:flex;align-items:flex-start;gap:16px}
+.sec-icon-wrap{
+  width:48px;height:48px;border-radius:12px;flex-shrink:0;
+  display:grid;place-items:center;font-size:1.3rem;
+  background:linear-gradient(135deg,rgba(0,200,255,0.15),rgba(255,45,120,0.15));
+  border:1px solid var(--border);
+}
+.sec-title{font-family:'Orbitron',sans-serif;font-size:1.1rem;font-weight:700;color:var(--cyan);letter-spacing:.5px}
+.sec-sub{color:var(--muted);font-size:.84rem;margin-top:5px;line-height:1.6}
+
+/* ── GRID ── */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px}
+.full{grid-column:1/-1}
+@media(max-width:580px){.g2,.g3{grid-template-columns:1fr}}
+
+/* ── FIELD ── */
+.field{display:flex;flex-direction:column;gap:7px;position:relative}
+.field label{
+  font-size:.75rem;font-weight:700;color:var(--muted);
+  letter-spacing:1.5px;text-transform:uppercase;
+  display:flex;align-items:center;gap:6px;
+}
+.req{color:var(--magenta)}
+.inp-wrap{position:relative}
+.inp-ico{
+  position:absolute;left:14px;top:50%;transform:translateY(-50%);
+  font-size:.95rem;pointer-events:none;color:var(--muted);
+  transition:color .3s,filter .3s;
+}
+input,select,textarea{
+  width:100%;background:rgba(0,10,30,0.6);
+  border:1px solid var(--border);color:var(--text);
+  border-radius:var(--r);font-family:'Exo 2',sans-serif;
+  font-size:.93rem;outline:none;
+  padding:12px 14px 12px 42px;
+  transition:border-color .25s,box-shadow .25s,background .25s;
+  -webkit-appearance:none;
+}
+textarea{padding:14px 14px;resize:vertical;min-height:90px}
+.no-ico{padding-left:14px!important}
+input:focus,select:focus,textarea:focus{
+  border-color:var(--cyan);
+  box-shadow:0 0 0 3px rgba(0,200,255,0.12),inset 0 0 20px rgba(0,200,255,0.04);
+  background:rgba(0,20,50,0.8);
+}
+.inp-wrap:focus-within .inp-ico{color:var(--cyan);filter:drop-shadow(0 0 6px var(--cyan))}
+input.err,select.err,textarea.err{
+  border-color:var(--err)!important;
+  box-shadow:0 0 0 3px rgba(255,61,106,0.12)!important;
+  animation:errShake .3s;
+}
+@keyframes errShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-5px)}60%{transform:translateX(5px)}}
+input.ok,select.ok,textarea.ok{border-color:var(--green);box-shadow:0 0 0 2px rgba(0,255,179,0.1)}
+.err-msg{
+  font-size:.73rem;color:var(--err);display:none;
+  align-items:center;gap:5px;padding:4px 0;
+}
+.err-msg.show{display:flex;animation:fadeUp .25s both}
+.hint{font-size:.72rem;color:var(--muted);margin-top:2px;letter-spacing:.3px}
+/* valid tick */
+.vtick{
+  position:absolute;right:12px;top:50%;transform:translateY(-50%);
+  color:var(--green);font-size:.9rem;opacity:0;transition:opacity .3s;pointer-events:none;
+}
+input.ok~.vtick,select.ok~.vtick{opacity:1}
+
+/* ── SELECT ARROW ── */
+.sel-wrap{position:relative}
+.sel-wrap::after{
+  content:'▾';position:absolute;right:14px;top:50%;transform:translateY(-50%);
+  color:var(--muted);pointer-events:none;font-size:.8rem;
+}
+
+/* ── PASSWORD ── */
+.pwd-eye{
+  position:absolute;right:12px;top:50%;transform:translateY(-50%);
+  background:none;border:none;cursor:pointer;color:var(--muted);
+  font-size:.9rem;padding:4px;transition:color .2s;
+}
+.pwd-eye:hover{color:var(--cyan)}
+.pwd-meter{margin-top:10px}
+.pwd-bars{display:flex;gap:5px;height:5px;margin-bottom:6px}
+.pwd-bar{flex:1;border-radius:99px;background:rgba(255,255,255,0.07);transition:background .4s,transform .3s}
+.pwd-bar.lit{transform:scaleY(1.4)}
+.str-w{background:var(--err)}
+.str-f{background:var(--gold)}
+.str-g{background:var(--cyan)}
+.str-s{background:var(--green)}
+.pwd-lbl{font-size:.73rem;color:var(--muted);letter-spacing:.5px}
+
+/* ── CHECKBOX ── */
+.cb-row{display:flex;align-items:flex-start;gap:12px;margin-top:4px}
+.cb-wrap{position:relative;width:20px;height:20px;flex-shrink:0;margin-top:2px;cursor:pointer}
+.cb-wrap input{position:absolute;opacity:0;width:0;height:0}
+.cb-box{
+  position:absolute;inset:0;border:1.5px solid var(--border);border-radius:5px;
+  background:rgba(0,10,30,0.6);transition:all .2s;
+  display:grid;place-items:center;
+}
+.cb-wrap input:checked~.cb-box{
+  background:linear-gradient(135deg,var(--cyan),var(--magenta));
+  border-color:transparent;box-shadow:0 0 12px rgba(0,200,255,0.4);
+}
+.cb-check{color:#fff;font-size:.75rem;opacity:0;transform:scale(.5);transition:all .2s}
+.cb-wrap input:checked~.cb-box .cb-check{opacity:1;transform:scale(1)}
+.cb-row label{font-size:.85rem;color:var(--muted);cursor:pointer;line-height:1.6}
+.cb-row a{color:var(--cyan);text-decoration:none}
+.cb-row a:hover{text-decoration:underline}
+
+/* ── QUIZ ── */
+.quiz-item{margin-bottom:28px}
+.quiz-q{
+  font-weight:500;margin-bottom:14px;font-size:.93rem;
+  padding-left:16px;border-left:3px solid var(--cyan);line-height:1.6;
+}
+.quiz-opts{display:flex;flex-direction:column;gap:8px}
+.qopt{
+  display:flex;align-items:center;gap:12px;
+  background:rgba(0,10,30,0.5);border:1px solid var(--border);
+  border-radius:10px;padding:11px 16px;cursor:pointer;
+  transition:all .22s;font-size:.88rem;user-select:none;
+}
+.qopt:hover{border-color:rgba(0,200,255,0.4);background:rgba(0,200,255,0.05);transform:translateX(4px)}
+.qopt.sel{border-color:var(--cyan);background:rgba(0,200,255,0.1);color:var(--cyan)}
+.qopt.cor{border-color:var(--green);background:rgba(0,255,179,0.08);color:var(--green)}
+.qopt.wrg{border-color:var(--err);background:rgba(255,61,106,0.08);color:var(--err)}
+.radio-ring{width:18px;height:18px;border-radius:50%;border:2px solid currentColor;opacity:.5;display:grid;place-items:center;flex-shrink:0;transition:opacity .2s}
+.qopt.sel .radio-ring,.qopt.cor .radio-ring{opacity:1}
+.radio-fill{width:8px;height:8px;border-radius:50%;background:currentColor;opacity:0;transform:scale(0);transition:all .2s}
+.qopt.sel .radio-fill,.qopt.cor .radio-fill{opacity:1;transform:scale(1)}
+.quiz-score-card{
+  background:rgba(0,10,30,0.8);border:1px solid var(--border);
+  border-radius:14px;padding:28px;text-align:center;margin-top:20px;
+  position:relative;overflow:hidden;
+}
+.quiz-score-card::before{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(circle at 50% 0%,rgba(0,200,255,0.08),transparent 60%);
+  pointer-events:none;
+}
+.score-big{font-family:'Orbitron',sans-serif;font-size:3rem;font-weight:900;
+  background:linear-gradient(90deg,var(--cyan),var(--magenta));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.score-status{font-size:.9rem;color:var(--muted);margin-top:8px;line-height:1.6}
+
+/* ── SUMMARY ── */
+.sum-group{margin-bottom:24px}
+.sum-cat{
+  font-family:'Orbitron',sans-serif;font-size:.65rem;letter-spacing:2px;
+  color:var(--cyan);text-transform:uppercase;margin-bottom:12px;
+  padding-bottom:8px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:8px;
+}
+.sum-cat::before{content:'//';color:var(--magenta)}
+.sum-row{
+  display:flex;justify-content:space-between;align-items:flex-start;
+  gap:16px;padding:8px 0;border-bottom:1px solid rgba(0,200,255,0.05);
+}
+.sum-row:last-child{border-bottom:none}
+.sum-k{color:var(--muted);font-size:.82rem;flex-shrink:0}
+.sum-v{color:var(--text);font-size:.82rem;text-align:right;font-weight:500;word-break:break-all}
+
+/* ── ID CARD ── */
+.id-card{
+  margin-top:28px;border-radius:16px;padding:0;overflow:hidden;
+  position:relative;
+  box-shadow:0 20px 60px rgba(0,0,0,.7),0 0 0 1px rgba(0,200,255,0.2);
+}
+.id-card-inner{
+  background:linear-gradient(135deg,#060d22,#0d1a3a,#06081a);
+  padding:32px 36px;position:relative;overflow:hidden;
+}
+.id-card-inner::before{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse at 80% 20%,rgba(0,200,255,0.12),transparent 50%),
+             radial-gradient(ellipse at 20% 80%,rgba(255,45,120,0.1),transparent 50%);
+}
+.id-card-inner::after{
+  content:'STUDENT ID';position:absolute;right:-30px;bottom:20px;
+  font-family:'Orbitron',sans-serif;font-size:4rem;font-weight:900;
+  color:rgba(255,255,255,0.03);letter-spacing:4px;white-space:nowrap;
+}
+.id-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:24px;position:relative}
+.id-school{font-family:'Orbitron',sans-serif;font-size:.65rem;letter-spacing:3px;color:var(--cyan);text-transform:uppercase}
+.id-yr{font-size:.75rem;color:var(--muted);margin-top:4px}
+.id-chip{
+  width:42px;height:32px;border-radius:6px;
+  background:linear-gradient(135deg,#c8a84b,#ffd94a,#c8a84b);
+  position:relative;overflow:hidden;
+}
+.id-chip::before{
+  content:'';position:absolute;inset:3px;border:1px solid rgba(0,0,0,0.25);border-radius:3px;
+  background:linear-gradient(90deg,transparent 40%,rgba(255,255,255,0.15) 50%,transparent 60%);
+}
+.id-name{font-family:'Orbitron',sans-serif;font-size:1.4rem;font-weight:700;margin-bottom:4px;position:relative}
+.id-course{color:var(--muted);font-size:.82rem;position:relative}
+.id-num-row{display:flex;justify-content:space-between;align-items:center;margin-top:20px;position:relative}
+.id-num{
+  font-family:'Orbitron',sans-serif;font-size:1.1rem;font-weight:700;letter-spacing:3px;
+  background:linear-gradient(90deg,var(--cyan),var(--magenta));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  filter:drop-shadow(0 0 8px rgba(0,200,255,0.5));
+}
+.id-barcode{display:flex;align-items:flex-end;gap:2px;height:28px}
+.id-barcode span{
+  display:block;width:3px;background:rgba(0,200,255,0.6);
+  animation:barAnim 1.5s ease-in-out infinite alternate;
+}
+.id-barcode span:nth-child(even){background:rgba(255,45,120,0.6)}
+.id-actions{
+  display:flex;gap:10px;margin-top:20px;position:relative;
+  padding-top:20px;border-top:1px solid rgba(0,200,255,0.1);
+}
+@keyframes barAnim{from{opacity:.4}to{opacity:1}}
+
+/* ── BUTTONS ── */
+.btn-row{display:flex;gap:12px;justify-content:flex-end;margin-top:36px;align-items:center}
+.btn{
+  padding:13px 28px;border-radius:10px;border:none;
+  font-family:'Orbitron',sans-serif;font-weight:700;font-size:.78rem;
+  letter-spacing:1px;cursor:pointer;transition:all .22s;
+  display:inline-flex;align-items:center;gap:8px;
+  position:relative;overflow:hidden;
+}
+.btn::before{
+  content:'';position:absolute;inset:0;
+  background:rgba(255,255,255,0);transition:background .2s;
+}
+.btn:hover::before{background:rgba(255,255,255,0.07)}
+.btn:active{transform:scale(.96)}
+.btn-ghost{
+  background:transparent;color:var(--muted);
+  border:1px solid var(--border);
+}
+.btn-ghost:hover{border-color:var(--cyan);color:var(--cyan);box-shadow:0 0 16px rgba(0,200,255,0.15)}
+.btn-c{
+  background:linear-gradient(135deg,var(--cyan),#0080ff);color:var(--void);
+  box-shadow:0 4px 24px rgba(0,200,255,0.35);
+}
+.btn-c:hover{box-shadow:0 6px 36px rgba(0,200,255,0.55);transform:translateY(-2px)}
+.btn-m{
+  background:linear-gradient(135deg,var(--magenta),#9b00ff);color:#fff;
+  box-shadow:0 4px 24px rgba(255,45,120,0.35);
+}
+.btn-m:hover{box-shadow:0 6px 36px rgba(255,45,120,0.55);transform:translateY(-2px)}
+.btn-g{
+  background:linear-gradient(135deg,var(--green),var(--cyan));color:var(--void);
+  box-shadow:0 4px 24px rgba(0,255,179,0.3);
+}
+.btn-g:hover{box-shadow:0 6px 36px rgba(0,255,179,0.5);transform:translateY(-2px)}
+
+/* ── FILE DROP ── */
+.file-drop{
+  border:1.5px dashed var(--border);border-radius:var(--r);
+  padding:22px;text-align:center;cursor:pointer;
+  transition:all .25s;color:var(--muted);font-size:.85rem;
+  background:rgba(0,10,30,0.4);
+}
+.file-drop:hover{border-color:var(--cyan);background:rgba(0,200,255,0.04);color:var(--cyan)}
+.file-drop .fi{font-size:1.8rem;margin-bottom:8px}
+.file-preview{margin-top:8px;font-size:.78rem;color:var(--cyan)}
+
+/* ── TOAST ── */
+#toast{
+  position:fixed;bottom:36px;right:36px;z-index:9990;
+  background:rgba(6,12,30,0.95);border:1px solid var(--border);
+  border-radius:12px;padding:14px 20px;
+  display:flex;align-items:center;gap:12px;
+  backdrop-filter:blur(20px);font-size:.87rem;max-width:320px;
+  transform:translateY(100px) scale(.95);opacity:0;
+  transition:all .45s cubic-bezier(.22,1,.36,1);
+  box-shadow:0 8px 40px rgba(0,0,0,.5);
+}
+#toast.show{transform:translateY(0) scale(1);opacity:1}
+.ti{font-size:1.1rem}
+
+/* ── EXPLOSION CANVAS ── */
+#fxCanvas{position:fixed;inset:0;z-index:200;pointer-events:none}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-track{background:var(--void)}
+::-webkit-scrollbar-thumb{background:rgba(0,200,255,0.2);border-radius:4px}
+</style>
+</head>
+<body>
+<canvas id="bgCanvas"></canvas>
+<canvas id="fxCanvas"></canvas>
+<div class="nebula"></div>
+<div class="scanlines"></div>
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+
+<div id="app">
+  <header>
+    <div class="logo">
+      <div class="logo-hex"><span>🎓</span></div>
+      <div class="logo-text">Edu<em>Verse</em></div>
+    </div>
+    <div class="header-status">
+      <div class="status-dot"></div>
+      <span>PORTAL ONLINE</span>
+    </div>
+  </header>
+
+  <div class="hero">
+    <div class="hero-eyebrow">⬡ Academic Year 2025–26 ⬡</div>
+    <h1>Student<br/>Registration Portal</h1>
+    <p>Complete 5 steps to generate your unique Student ID and unlock full portal access.</p>
+  </div>
+
+  <!-- STEPPER -->
+  <div class="stepper-wrap">
+    <div class="stepper" id="stepper">
+      <div class="s-item active" id="si0"><div class="s-dot active" id="sd0">01</div><div class="s-label">Personal</div></div>
+      <div class="s-line" id="sl0"></div>
+      <div class="s-item" id="si1"><div class="s-dot" id="sd1">02</div><div class="s-label">Academic</div></div>
+      <div class="s-line" id="sl1"></div>
+      <div class="s-item" id="si2"><div class="s-dot" id="sd2">03</div><div class="s-label">Security</div></div>
+      <div class="s-line" id="sl2"></div>
+      <div class="s-item" id="si3"><div class="s-dot" id="sd3">04</div><div class="s-label">Quiz</div></div>
+      <div class="s-line" id="sl3"></div>
+      <div class="s-item" id="si4"><div class="s-dot" id="sd4">05</div><div class="s-label">Summary</div></div>
+    </div>
+  </div>
+
+  <!-- PROGRESS -->
+  <div class="prog-wrap">
+    <div class="prog-track"><div class="prog-fill" id="pf" style="width:20%"></div></div>
+    <div class="prog-meta"><span id="stepLbl">STEP 1 / 5 — PERSONAL INFORMATION</span><span id="pct">20%</span></div>
+  </div>
+
+  <main>
+
+    <!-- ═══════════════════════════════════════
+         SEC 1 — PERSONAL INFO
+    ═══════════════════════════════════════ -->
+    <div class="card section-enter" id="sec0">
+      <div class="sec-hdr">
+        <div class="sec-icon-wrap">👤</div>
+        <div>
+          <div class="sec-title">Personal Information</div>
+          <div class="sec-sub">Enter your details exactly as they appear on your official documents.</div>
+        </div>
+      </div>
+      <div class="g2">
+        <div class="field">
+          <label>First Name <span class="req">*</span></label>
+          <div class="inp-wrap">
+            <span class="inp-ico">✦</span>
+            <input type="text" id="firstName" placeholder="e.g. Arjun" oninput="lv(this,'nm')" onblur="bv(this,'nm')"/>
+            <span class="vtick">✓</span>
+          </div>
+          <span class="err-msg" id="firstName_e">⚡ 2–40 alphabetic characters required.</span>
+        </div>
+        <div class="field">
+          <label>Last Name <span class="req">*</span></label>
+          <div class="inp-wrap">
+            <span class="inp-ico">✦</span>
+            <input type="text" id="lastName" placeholder="e.g. Mehta" oninput="lv(this,'nm')" onblur="bv(this,'nm')"/>
+            <span class="vtick">✓</span>
+          </div>
+          <span class="err-msg" id="lastName_e">⚡ 2–40 alphabetic characters required.</span>
+        </div>
+        <div class="field">
+          <label>Date of Birth <span class="req">*</span></label>
+          <div class="inp-wrap">
+            <span class="inp-ico">📅</span>
+            <input type="date" id="dob" onchange="bv(this,'dob')"/>
+            <span class="vtick">✓</span>
+          </div>
+          <span class="err-msg" id="dob_e">⚡ Age must be between 10 and 80.</span>
+        </div>
+        <div class="field">
+          <label>Gender <span class="req">*</span></label>
+          <div class="inp-wrap sel-wrap">
+            <select id="gender" class="no-ico" onchange="bv(this,'sel')">
+              <option value="">Select gender…</option>
+              <option>Male</option><option>Female</option>
+              <option>Non-binary</option><option>Prefer not to say</option>
+            </select>
+            <span class="vtick" style="right:30px">✓</span>
+          </div>
+          <span class="err-msg" id="gender_e">⚡ Please select your gender.</span>
+        </div>
+        <div class="field">
+          <label>Email Address <span class="req">*</span></label>
+          <div class="inp-wrap">
+            <span class="inp-ico">@</span>
+            <input type="email" id="email" placeholder="you@domain.com" oninput="lv(this,'em')" onblur="bv(this,'em')"/>
+            <span class="vtick">✓</span>
+          </div>
+          <span class="err-msg" id="email_e">⚡ Enter a valid email address.</span>
+        </div>
+        <div class="field">
+          <label>Mobile Number <span class="req">*</span></label>
+          <div class="inp-wrap">
+            <span class="inp-ico">📡</span>
+            <input type="tel" id="mobile" placeholder="10-digit number" maxlength="10"
+              oninput="this.value=this.value.replace(/\D/g,'');lv(this,'mob')" onblur="bv(this,'mob')"/>
+            <span class="vtick">✓</span>
+          </div>
+          <span class="err-msg" id="mobile_e">⚡ Enter a valid 10-digit mobile number.</span>
+        </div>
+        <div class="field full">
+          <label>Home Address <span class="req">*</span></label>
+          <textarea id="address" placeholder="Street, City, State, PIN Code" oninput="lv(this,'addr')" onblur="bv(this,'addr')"></textarea>
+          <span class="err-msg" id="address_e">⚡ Address must be at least 10 characters.</span>
+        </div>
+        <div class="field">
+          <label>Nationality <span class="req">*</span></label>
+          <div class="inp-wrap sel-wrap">
+            <select id="nationality" class="no-ico" onchange="bv(this,'sel')">
+              <option value="">Select…</option>
+              <option>Indian</option><option>American</option><option>British</option>
+              <option>Canadian</option><option>Australian</option><option>Other</option>
+            </select>
+            <span class="vtick" style="right:30px">✓</span>
+          </div>
+          <span class="err-msg" id="nationality_e">⚡ Please select your nationality.</span>
+        </div>
+        <div class="field">
+          <label>Profile Photo</label>
+          <div class="file-drop" onclick="document.getElementById('photo').click()">
+            <div class="fi">⬡</div>
+            <div>Drop image or click to upload</div>
+            <div style="font-size:.7rem;margin-top:3px;letter-spacing:.5px">JPG · PNG · max 2MB</div>
+            <input type="file" id="photo" accept="image/*" style="display:none" onchange="prevFile(this,'photoP')"/>
+          </div>
+          <div class="file-preview" id="photoP"></div>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-c" onclick="nxt(0)">NEXT: ACADEMIC ⟶</button>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════
+         SEC 2 — ACADEMIC INFO
+    ═══════════════════════════════════════ -->
+    <div class="card section-hidden" id="sec1">
+      <div class="sec-hdr">
+        <div class="sec-icon-wrap">📡</div>
+        <div>
+          <div class="sec-title">Academic Information</div>
+          <div class="sec-sub">Your current educational status and enrollment details.</div>
+        </div>
+      </div>
+      <div class="g2">
+        <div class="field">
+          <label>Course / Programme <span class="req">*</span></label>
+          <div class="inp-wrap sel-wrap">
+            <select id="course" class="no-ico" onchange="bv(this,'sel')">
+              <option value="">Select course…</option>
+              <option>B.Tech — Computer Science</option>
+              <option>B.Tech — Electronics</option>
+              <option>B.Sc — Physics</option>
+              <option>BBA</option><option>MBA</option>
+              <option>MCA</option><option>M.Tech</option>
+              <option>Ph.D</option><option>Other</option>
+            </select>
+            <span class="vtick" style="right:30px">✓</span>
+          </div>
+          <span class="err-msg" id="course_e">⚡ Please select your course.</span>
+        </div>
+        <div class="field">
+          <label>Department <span class="req">*</span></label>
+          <div class="inp-wrap">
+            <span class="inp-ico">🏛</span>
+            <input type="text" id="dept" placeholder="e.g. Computer Science" oninput="lv(this,'nm')" onblur="bv(this,'nm')"/>
+            <span class="vtick">✓</span>
+          </div>
+          <span class="err-msg" id="dept_e">⚡ Department name required.</span>
+        </div>
+        <div class="field">
+          <label>Enrollment Year <span class="req">*</span></label>
+          <div class="inp-wrap">
+            <span class="inp-ico">⚙</span>
+            <input type="number" id="enrollYear" placeholder="2024" min="2000" max="2030" oninput="lv(this,'yr')" onblur="bv(this,'yr')"/>
+            <span class="vtick">✓</span>
+          </div>
+          <span class="err-msg" id="enrollYear_e">⚡ Enter a valid year (2000–2030).</span>
+        </div>
+        <div class="field">
+          <label>Current Semester <span class="req">*</span></label>
+          <div class="inp-wrap sel-wrap">
+            <select id="semester" class="no-ico" onchange="bv(this,'sel')">
+              <option value="">Select…</option>
+              <option>1st</option><option>2nd</option><option>3rd</option>
+              <option>4th</option><option>5th</option><option>6th</option>
+              <option>7th</option><option>8th</option>
+            </select>
+            <span class="vtick" style="right:30px">✓</span>
+          </div>
+          <span class="err-msg" id="semester_e">⚡ Please select your semester.</span>
+        </div>
+        <div class="field">
+          <label>Previous CGPA</label>
+          <div class="inp-wrap">
+            <span class="inp-ico">📈</span>
+            <input type="number" id="cgpa" placeholder="0.00 – 10.00" step="0.01" min="0" max="10" oninput="lv(this,'cgpa')"/>
+            <span class="vtick">✓</span>
+          </div>
+          <span class="err-msg" id="cgpa_e">⚡ CGPA must be between 0 and 10.</span>
+        </div>
+        <div class="field">
+          <label>Previous Roll No.</label>
+          <div class="inp-wrap">
+            <span class="inp-ico">#</span>
+            <input type="text" id="rollNo" placeholder="e.g. CS21001" oninput="this.value=this.value.toUpperCase()"/>
+          </div>
+        </div>
+        <div class="field full">
+          <label>Achievements / Scholarships</label>
+          <textarea id="achievements" placeholder="List awards, scholarships, publications…"></textarea>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-ghost" onclick="prv(1)">⟵ BACK</button>
+        <button class="btn btn-c" onclick="nxt(1)">NEXT: SECURITY ⟶</button>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════
+         SEC 3 — PASSWORD / SECURITY
+    ═══════════════════════════════════════ -->
+    <div class="card section-hidden" id="sec2">
+      <div class="sec-hdr">
+        <div class="sec-icon-wrap">🔐</div>
+        <div>
+          <div class="sec-title">Password & Security</div>
+          <div class="sec-sub">Set a strong password and configure your account recovery.</div>
+        </div>
+      </div>
+      <div class="g2">
+        <div class="field full">
+          <label>Create Password <span class="req">*</span></label>
+          <div class="inp-wrap">
+            <span class="inp-ico">⬡</span>
+            <input type="password" id="password" placeholder="Min 8 chars" oninput="pwdStr();lv(this,'pwd')" onblur="bv(this,'pwd')"/>
+            <button class="pwd-eye" type="button" onclick="togPwd('password',this)">👁</button>
+          </div>
+          <div class="pwd-meter">
+            <div class="pwd-bars">
+              <div class="pwd-bar" id="pb0"></div><div class="pwd-bar" id="pb1"></div>
+              <div class="pwd-bar" id="pb2"></div><div class="pwd-bar" id="pb3"></div>
+            </div>
+            <div class="pwd-lbl" id="pwdLbl">Awaiting input…</div>
+          </div>
+          <span class="err-msg" id="password_e">⚡ Needs 8+ chars, uppercase, number & symbol.</span>
+        </div>
+        <div class="field full">
+          <label>Confirm Password <span class="req">*</span></label>
+          <div class="inp-wrap">
+            <span class="inp-ico">⬡</span>
+            <input type="password" id="confirmPwd" placeholder="Re-enter password" oninput="lv(this,'cpwd')" onblur="bv(this,'cpwd')"/>
+            <button class="pwd-eye" type="button" onclick="togPwd('confirmPwd',this)">👁</button>
+            <span class="vtick" style="right:40px">✓</span>
+          </div>
+          <span class="err-msg" id="confirmPwd_e">⚡ Passwords do not match.</span>
+        </div>
+        <div class="field">
+          <label>Security Question <span class="req">*</span></label>
+          <div class="inp-wrap sel-wrap">
+            <select id="secQ" class="no-ico" onchange="bv(this,'sel')">
+              <option value="">Choose a question…</option>
+              <option>What is your mother's maiden name?</option>
+              <option>What was the name of your first pet?</option>
+              <option>What city were you born in?</option>
+              <option>What is your favourite book?</option>
+              <option>What was your childhood nickname?</option>
+            </select>
+          </div>
+          <span class="err-msg" id="secQ_e">⚡ Please select a security question.</span>
+        </div>
+        <div class="field">
+          <label>Your Answer <span class="req">*</span></label>
+          <div class="inp-wrap">
+            <span class="inp-ico">💬</span>
+            <input type="text" id="secA" placeholder="Answer" oninput="lv(this,'seca')" onblur="bv(this,'seca')"/>
+            <span class="vtick">✓</span>
+          </div>
+          <span class="err-msg" id="secA_e">⚡ Answer must be at least 3 characters.</span>
+        </div>
+        <div class="field full">
+          <div class="cb-row">
+            <label class="cb-wrap">
+              <input type="checkbox" id="terms" onchange="bv(this,'terms')"/>
+              <div class="cb-box"><span class="cb-check">✓</span></div>
+            </label>
+            <label for="terms">I agree to the <a href="#">Terms & Conditions</a> and <a href="#">Privacy Policy</a>. I confirm the information provided is accurate. <span class="req">*</span></label>
+          </div>
+          <span class="err-msg" id="terms_e">⚡ You must accept the terms to continue.</span>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-ghost" onclick="prv(2)">⟵ BACK</button>
+        <button class="btn btn-c" onclick="nxt(2)">NEXT: QUIZ ⟶</button>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════
+         SEC 4 — QUIZ
+    ═══════════════════════════════════════ -->
+    <div class="card section-hidden" id="sec3">
+      <div class="sec-hdr">
+        <div class="sec-icon-wrap">🧬</div>
+        <div>
+          <div class="sec-title">Aptitude Quiz</div>
+          <div class="sec-sub">Answer all 4 questions. You need at least 2 correct to proceed.</div>
+        </div>
+      </div>
+      <div id="qContainer"></div>
+      <div id="qResult" style="display:none"></div>
+      <div class="btn-row">
+        <button class="btn btn-ghost" onclick="prv(3)">⟵ BACK</button>
+        <button class="btn btn-m" id="qSubmit" onclick="subQuiz()">⚡ SUBMIT ANSWERS</button>
+        <button class="btn btn-c section-hidden" id="qNext" onclick="nxt(3)">NEXT: SUMMARY ⟶</button>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════
+         SEC 5 — SUMMARY
+    ═══════════════════════════════════════ -->
+    <div class="card section-hidden" id="sec4">
+      <div class="sec-hdr">
+        <div class="sec-icon-wrap">📊</div>
+        <div>
+          <div class="sec-title">Review & Generate ID</div>
+          <div class="sec-sub">Verify all details carefully. Once your ID is generated it cannot be changed.</div>
+        </div>
+      </div>
+      <div id="sumContent"></div>
+      <div class="btn-row">
+        <button class="btn btn-ghost" onclick="prv(4)">⟵ BACK</button>
+        <button class="btn btn-g" id="genBtn" onclick="genID()">🎓 GENERATE STUDENT ID</button>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- TOAST -->
+<div id="toast"><span class="ti" id="ti"></span><span id="tm"></span></div>
+
+<script>
+/* ══════════════════════════════════
+   CUSTOM CURSOR
+══════════════════════════════════ */
+const cur=document.getElementById('cursor');
+const ring=document.getElementById('cursor-ring');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{
+  mx=e.clientX;my=e.clientY;
+  cur.style.left=mx+'px';cur.style.top=my+'px';
+});
+function animRing(){
+  rx+=(mx-rx)*.12;ry+=(my-ry)*.12;
+  ring.style.left=rx+'px';ring.style.top=ry+'px';
+  requestAnimationFrame(animRing);
+}animRing();
+document.querySelectorAll('button,a,input,select,textarea,.qopt,.file-drop').forEach(el=>{
+  el.addEventListener('mouseenter',()=>{cur.style.transform='translate(-50%,-50%) scale(2)';ring.style.transform='translate(-50%,-50%) scale(1.5)';cur.style.background='var(--magenta)'});
+  el.addEventListener('mouseleave',()=>{cur.style.transform='translate(-50%,-50%) scale(1)';ring.style.transform='translate(-50%,-50%) scale(1)';cur.style.background='var(--cyan)'});
+});
+
+/* ══════════════════════════════════
+   BACKGROUND CANVAS — STAR FIELD + GRID
+══════════════════════════════════ */
+(function(){
+  const c=document.getElementById('bgCanvas');
+  const ctx=c.getContext('2d');
+  let W,H,stars=[],nodes=[],t=0;
+  function resize(){W=c.width=window.innerWidth;H=c.height=window.innerHeight;}
+  resize();window.addEventListener('resize',resize);
+
+  // Stars
+  for(let i=0;i<180;i++){
+    stars.push({x:Math.random()*2000,y:Math.random()*2000,r:Math.random()*1.5+.3,sp:Math.random()*.3+.05,o:Math.random()});
+  }
+  // Network nodes
+  for(let i=0;i<28;i++){
+    nodes.push({x:Math.random()*2000,y:Math.random()*2000,vx:(Math.random()-.5)*.4,vy:(Math.random()-.5)*.4});
+  }
+
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    t+=0.005;
+
+    // Moving stars
+    stars.forEach(s=>{
+      s.y=(s.y+s.sp)%(H+10);
+      const pulse=Math.sin(t*2+s.o*10)*0.4+0.6;
+      ctx.beginPath();ctx.arc(s.x%W,s.y,s.r*pulse,0,Math.PI*2);
+      ctx.fillStyle=`rgba(160,210,255,${s.o*pulse*0.7})`;ctx.fill();
+    });
+
+    // Perspective grid
+    const gh=H*0.55;
+    const lines=16,cols=20;
+    ctx.strokeStyle='rgba(0,200,255,0.05)';ctx.lineWidth=1;
+    for(let i=0;i<=lines;i++){
+      const p=i/lines;const y=gh+p*(H-gh);const scale=p;
+      ctx.beginPath();ctx.moveTo(W/2-scale*W/2,y);ctx.lineTo(W/2+scale*W/2,y);ctx.stroke();
+    }
+    for(let i=0;i<=cols;i++){
+      const x=W*i/cols;
+      ctx.beginPath();ctx.moveTo(W/2,gh);
+      const bx=x+(x-W/2)*0;
+      ctx.lineTo(bx,H);ctx.stroke();
+    }
+
+    // Network nodes + connections
+    nodes.forEach(n=>{n.x+=n.vx;n.y+=n.vy;if(n.x<0||n.x>W)n.vx*=-1;if(n.y<0||n.y>H)n.vy*=-1;});
+    nodes.forEach((a,i)=>{
+      nodes.slice(i+1).forEach(b=>{
+        const d=Math.hypot(a.x-b.x,a.y-b.y);
+        if(d<180){
+          ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);
+          ctx.strokeStyle=`rgba(0,200,255,${0.08*(1-d/180)})`;ctx.lineWidth=.8;ctx.stroke();
+        }
+      });
+      ctx.beginPath();ctx.arc(a.x,a.y,2,0,Math.PI*2);
+      ctx.fillStyle='rgba(0,200,255,0.25)';ctx.fill();
+    });
+
+    requestAnimationFrame(draw);
+  }draw();
+})();
+
+/* ══════════════════════════════════
+   FX CANVAS — PARTICLE EXPLOSION
+══════════════════════════════════ */
+const fxC=document.getElementById('fxCanvas');
+const fxX=fxC.getContext('2d');
+fxC.width=window.innerWidth;fxC.height=window.innerHeight;
+window.addEventListener('resize',()=>{fxC.width=window.innerWidth;fxC.height=window.innerHeight;});
+let particles=[];
+function explode(x,y,cols){
+  for(let i=0;i<80;i++){
+    const a=Math.random()*Math.PI*2,sp=Math.random()*8+2;
+    particles.push({
+      x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,
+      r:Math.random()*4+1,life:1,
+      col:cols[Math.floor(Math.random()*cols.length)],
+      rot:Math.random()*Math.PI*2,rs:(Math.random()-.5)*.3,
+      shape:Math.random()>.6?'star':'circle'
+    });
+  }
+}
+function animFx(){
+  fxX.clearRect(0,0,fxC.width,fxC.height);
+  particles=particles.filter(p=>p.life>0);
+  particles.forEach(p=>{
+    p.x+=p.vx;p.y+=p.vy;p.vy+=0.15;p.vx*=0.98;p.life-=0.022;p.rot+=p.rs;
+    fxX.save();fxX.globalAlpha=Math.max(0,p.life);fxX.translate(p.x,p.y);fxX.rotate(p.rot);
+    fxX.fillStyle=p.col;
+    if(p.shape==='star'){
+      fxX.beginPath();
+      for(let i=0;i<5;i++){
+        fxX.lineTo(Math.cos((i*4*Math.PI/5)-Math.PI/2)*p.r,Math.sin((i*4*Math.PI/5)-Math.PI/2)*p.r);
+      }fxX.closePath();fxX.fill();
+    }else{
+      fxX.beginPath();fxX.arc(0,0,p.r,0,Math.PI*2);fxX.fill();
+    }
+    fxX.restore();
+  });
+  requestAnimationFrame(animFx);
+}animFx();
+
+/* ══════════════════════════════════
+   QUIZ DATA
+══════════════════════════════════ */
+const QD=[
+  {q:"What does 'CPU' stand for?",opts:["Central Processing Unit","Computer Personal Unit","Central Program Utility","Core Processor Unit"],ans:0},
+  {q:"Which language powers web browser interactivity?",opts:["Python","Java","JavaScript","Ruby"],ans:2},
+  {q:"What does HTTP stand for?",opts:["HyperText Transfer Protocol","High-Tech Terminal Process","Home Transfer Technology","HyperText Terminal Program"],ans:0},
+  {q:"Which data structure follows LIFO (Last In First Out)?",opts:["Queue","Stack","Array","Tree"],ans:1},
+];
+let QA=Array(QD.length).fill(null),qDone=false;
+
+function buildQuiz(){
+  document.getElementById('qContainer').innerHTML=QD.map((q,qi)=>`
+    <div class="quiz-item">
+      <div class="quiz-q">${qi+1}. ${q.q}</div>
+      <div class="quiz-opts">
+        ${q.opts.map((o,oi)=>`
+          <div class="qopt" id="qo${qi}_${oi}" onclick="pickQ(${qi},${oi})">
+            <div class="radio-ring"><div class="radio-fill"></div></div>
+            <span>${o}</span>
+          </div>`).join('')}
+      </div>
+    </div>`).join('');
+}buildQuiz();
+
+function pickQ(qi,oi){
+  if(qDone)return;QA[qi]=oi;
+  QD[qi].opts.forEach((_,j)=>{
+    const el=document.getElementById(`qo${qi}_${j}`);
+    el.classList.toggle('sel',j===oi);
+  });
+}
+function subQuiz(){
+  if(QA.includes(null)){toast('⚡ Answer all questions first.','err');return;}
+  qDone=true;let sc=0;
+  QD.forEach((q,qi)=>{
+    QD[qi].opts.forEach((_,oi)=>{
+      const el=document.getElementById(`qo${qi}_${oi}`);
+      el.classList.remove('sel');
+      if(oi===q.ans)el.classList.add('cor');
+      else if(oi===QA[qi]&&QA[qi]!==q.ans)el.classList.add('wrg');
+    });
+    if(QA[qi]===q.ans)sc++;
+  });
+  const pass=sc>=2;
+  const res=document.getElementById('qResult');
+  res.style.display='block';
+  res.innerHTML=`<div class="quiz-score-card">
+    <div class="score-big">${sc} / ${QD.length}</div>
+    <div class="score-status">${pass?'✅ Excellent! You passed and may proceed.':'❌ You need at least 2 correct. Resetting in 3s…'}</div>
+  </div>`;
+  document.getElementById('qSubmit').style.display='none';
+  if(pass){
+    document.getElementById('qNext').classList.remove('section-hidden');
+    explode(window.innerWidth/2,window.innerHeight/2,['#00c8ff','#ff2d78','#ffd94a','#00ffb3','#fff']);
+  } else {
+    setTimeout(()=>{
+      qDone=false;QA=Array(QD.length).fill(null);buildQuiz();
+      res.style.display='none';
+      document.getElementById('qSubmit').style.display='';
+      toast('Quiz reset. Try again!','err');
+    },3000);
+  }
+}
+
+/* ══════════════════════════════════
+   VALIDATION
+══════════════════════════════════ */
+const R={
+  nm:v=>/^[A-Za-z\s'\-]{2,40}$/.test(v.trim()),
+  em:v=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()),
+  mob:v=>/^\d{10}$/.test(v.trim()),
+  dob:v=>{const d=new Date(v),now=new Date(),age=(now-d)/31557600000;return age>=10&&age<=80;},
+  sel:v=>v!=='',
+  addr:v=>v.trim().length>=10,
+  yr:v=>v>=2000&&v<=2030,
+  cgpa:v=>v===''||( parseFloat(v)>=0&&parseFloat(v)<=10),
+  pwd:v=>/^(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*]).{8,}$/.test(v),
+  cpwd:v=>v===document.getElementById('password').value&&v.length>0,
+  seca:v=>v.trim().length>=3,
+  terms:v=>v,
+};
+function setState(el,ok,eid){
+  el.classList.toggle('err',!ok);el.classList.toggle('ok',ok);
+  const e=document.getElementById(eid+'_e');if(e)e.classList.toggle('show',!ok);
+  const w=el.closest('.inp-wrap');
+  if(w){const ic=w.querySelector('.inp-ico');if(ic)ic.style.color=ok?'var(--green)':'var(--err)';}
+}
+function lv(el,rule){const v=el.type==='checkbox'?el.checked:el.value;setState(el,R[rule]?R[rule](v):true,el.id);}
+function bv(el,rule){lv(el,rule);}
+
+const S0=[{id:'firstName',r:'nm'},{id:'lastName',r:'nm'},{id:'dob',r:'dob'},{id:'gender',r:'sel'},{id:'email',r:'em'},{id:'mobile',r:'mob'},{id:'address',r:'addr'},{id:'nationality',r:'sel'}];
+const S1=[{id:'course',r:'sel'},{id:'dept',r:'nm'},{id:'enrollYear',r:'yr'},{id:'semester',r:'sel'}];
+const S2=[{id:'password',r:'pwd'},{id:'confirmPwd',r:'cpwd'},{id:'secQ',r:'sel'},{id:'secA',r:'seca'},{id:'terms',r:'terms'}];
+
+function valSec(fields){
+  let ok=true;
+  fields.forEach(f=>{
+    const el=document.getElementById(f.id);
+    const v=el.type==='checkbox'?el.checked:el.value;
+    const valid=R[f.r]?R[f.r](v):true;
+    setState(el,valid,f.id);if(!valid)ok=false;
+  });return ok;
+}
+
+/* ══════════════════════════════════
+   PASSWORD STRENGTH
+══════════════════════════════════ */
+function pwdStr(){
+  const v=document.getElementById('password').value;
+  let s=0;
+  if(v.length>=8)s++;if(/[A-Z]/.test(v))s++;if(/\d/.test(v))s++;if(/[!@#$%^&*]/.test(v))s++;
+  const cls=['','str-w','str-f','str-g','str-s'];
+  const lbl=['Awaiting input…','WEAK','FAIR','GOOD','STRONG 🔥'];
+  const cols=['var(--muted)','var(--err)','var(--gold)','var(--cyan)','var(--green)'];
+  [0,1,2,3].forEach(i=>{
+    const b=document.getElementById('pb'+i);
+    b.className='pwd-bar';if(i<s){b.classList.add(cls[s],'lit');}
+  });
+  const lbl_el=document.getElementById('pwdLbl');
+  lbl_el.textContent=lbl[s]||lbl[0];lbl_el.style.color=cols[s];
+}
+function togPwd(id,btn){
+  const el=document.getElementById(id);
+  el.type=el.type==='password'?'text':'password';
+  btn.textContent=el.type==='password'?'👁':'🙈';
+}
+
+/* ══════════════════════════════════
+   NAV
+══════════════════════════════════ */
+let cur_sec=0;
+const STEP_NAMES=['PERSONAL INFORMATION','ACADEMIC INFORMATION','PASSWORD & SECURITY','APTITUDE QUIZ','REVIEW & SUMMARY'];
+
+function showSec(idx){
+  for(let i=0;i<5;i++){
+    const s=document.getElementById('sec'+i);
+    s.classList.toggle('section-hidden',i!==idx);
+    if(i===idx){s.classList.add('section-enter');setTimeout(()=>s.classList.remove('section-enter'),600);}
+    const d=document.getElementById('sd'+i);
+    const si=document.getElementById('si'+i);
+    d.classList.remove('active','done');si.classList.remove('active','done');
+    if(i<idx){d.className='s-dot done';d.textContent='✓';si.classList.add('done');}
+    else if(i===idx){d.className='s-dot active';d.textContent='0'+(i+1);si.classList.add('active');}
+    else{d.className='s-dot';d.textContent='0'+(i+1);}
+    if(i<4){document.getElementById('sl'+i).classList.toggle('lit',i<idx);}
+  }
+  const pct=Math.round(((idx+1)/5)*100);
+  document.getElementById('pf').style.width=pct+'%';
+  document.getElementById('pct').textContent=pct+'%';
+  document.getElementById('stepLbl').textContent=`STEP ${idx+1} / 5 — ${STEP_NAMES[idx]}`;
+  cur_sec=idx;window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function nxt(from){
+  if(from===0&&!valSec(S0)){toast('⚡ Fix all errors before continuing.','err');return;}
+  if(from===1&&!valSec(S1)){toast('⚡ Fix all errors before continuing.','err');return;}
+  if(from===2&&!valSec(S2)){toast('⚡ Fix all errors before continuing.','err');return;}
+  if(from===3){buildSum();}
+  showSec(from+1);
+  // Small burst on step advance
+  explode(window.innerWidth-60,60,['#00c8ff','#ffd94a','#00ffb3']);
+  toast('Section saved ✓','ok');
+}
+function prv(from){showSec(from-1);}
+
+/* ══════════════════════════════════
+   FILE PREVIEW
+══════════════════════════════════ */
+function prevFile(inp,pid){
+  const f=inp.files[0];if(!f)return;
+  if(f.size>2*1024*1024){toast('File exceeds 2MB limit.','err');inp.value='';return;}
+  document.getElementById(pid).textContent='📎 '+f.name;
+}
+
+/* ══════════════════════════════════
+   SUMMARY
+══════════════════════════════════ */
+function buildSum(){
+  const g=id=>document.getElementById(id)?.value||'—';
+  const secs=[
+    {cat:'Personal Info',rows:[['Full Name',g('firstName')+' '+g('lastName')],['DOB',g('dob')],['Gender',g('gender')],['Email',g('email')],['Mobile',g('mobile')],['Address',g('address')],['Nationality',g('nationality')]]},
+    {cat:'Academic Info',rows:[['Course',g('course')],['Department',g('dept')],['Enrollment Year',g('enrollYear')],['Semester',g('semester')],['CGPA',g('cgpa')||'N/A'],['Roll No.',g('rollNo')||'N/A']]},
+    {cat:'Security',rows:[['Security Question',g('secQ')],['Password','●●●●●●●●']]},
+    {cat:'Quiz Result',rows:[['Score',QA.filter((a,i)=>a===QD[i].ans).length+' / '+QD.length],['Status','✅ PASSED']]},
+  ];
+  document.getElementById('sumContent').innerHTML=secs.map(s=>`
+    <div class="sum-group">
+      <div class="sum-cat">${s.cat}</div>
+      ${s.rows.map(r=>`<div class="sum-row"><span class="sum-k">${r[0]}</span><span class="sum-v">${r[1]}</span></div>`).join('')}
+    </div>`).join('');
+}
+
+/* ══════════════════════════════════
+   GENERATE ID
+══════════════════════════════════ */
+function genID(){
+  const dept=(document.getElementById('dept').value||'GEN').substring(0,3).toUpperCase();
+  const yr=(document.getElementById('enrollYear').value||'2025').slice(-2);
+  const rand=Math.floor(10000+Math.random()*89999);
+  const id=`${dept}-${yr}-${rand}`;
+  const name=(document.getElementById('firstName').value+' '+document.getElementById('lastName').value).toUpperCase();
+  const course=document.getElementById('course').value||'—';
+
+  // barcode bars
+  const bars=Array.from({length:30},(_,i)=>`<span style="height:${Math.random()*60+40}%;animation-delay:${i*0.05}s"></span>`).join('');
+
+  const el=document.createElement('div');
+  el.className='id-card';
+  el.innerHTML=`
+    <div class="id-card-inner">
+      <div class="id-top">
+        <div>
+          <div class="id-school">EduVerse University</div>
+          <div class="id-yr">Academic Year 2025–26</div>
+        </div>
+        <div class="id-chip"></div>
+      </div>
+      <div class="id-name">${name}</div>
+      <div class="id-course">${course}</div>
+      <div class="id-num-row">
+        <div class="id-num">${id}</div>
+        <div class="id-barcode">${bars}</div>
+      </div>
+      <div class="id-actions">
+        <button class="btn btn-c" style="font-size:.7rem;padding:9px 20px" onclick="copyID('${id}')">📋 COPY ID</button>
+        <button class="btn btn-m" style="font-size:.7rem;padding:9px 20px" onclick="shareID('${id}','${name}')">🔗 SHARE</button>
+      </div>
+    </div>`;
+  document.getElementById('sumContent').appendChild(el);
+  document.getElementById('genBtn').disabled=true;
+  document.getElementById('genBtn').textContent='✓ ID GENERATED';
+  document.getElementById('genBtn').style.opacity='.6';
+  el.scrollIntoView({behavior:'smooth',block:'center'});
+
+  // BIG EXPLOSION
+  setTimeout(()=>{
+    for(let i=0;i<5;i++){
+      setTimeout(()=>{
+        explode(
+          window.innerWidth*(.2+Math.random()*.6),
+          window.innerHeight*(.2+Math.random()*.5),
+          ['#00c8ff','#ff2d78','#ffd94a','#00ffb3','#fff','#7b61ff']
+        );
+      },i*200);
+    }
+  },100);
+  toast('🎓 Student ID generated!','ok');
+}
+function copyID(id){navigator.clipboard.writeText(id).then(()=>toast('ID copied!','ok'));}
+function shareID(id,name){
+  const txt=`EduVerse Student ID\nName: ${name}\nID: ${id}`;
+  if(navigator.share){navigator.share({title:'My Student ID',text:txt});}
+  else{navigator.clipboard.writeText(txt);toast('ID info copied to clipboard!','ok');}
+}
+
+/* ══════════════════════════════════
+   TOAST
+══════════════════════════════════ */
+let tT;
+function toast(msg,type){
+  const el=document.getElementById('toast');
+  const ic=document.getElementById('ti');
+  const tm=document.getElementById('tm');
+  el.classList.remove('show');
+  void el.offsetWidth;
+  ic.textContent=type==='err'?'⚡':'✓';
+  ic.style.color=type==='err'?'var(--err)':'var(--green)';
+  el.style.borderColor=type==='err'?'rgba(255,61,106,0.3)':'rgba(0,255,179,0.3)';
+  tm.textContent=msg;
+  el.classList.add('show');
+  clearTimeout(tT);tT=setTimeout(()=>el.classList.remove('show'),3200);
+}
+</script>
+</body>
+</html>
